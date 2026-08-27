@@ -22,6 +22,7 @@ from ._coreset import (
     _question_relevance,
     _rank_normalize,
     _spatial_layout,
+    _temporal_signals,
     apply_dove_plan,
 )
 from .configuration_dove import DoveConfig
@@ -32,6 +33,7 @@ _EXACT_OPTIMIZATION_AUDIT_ENV = "DOVE_AUDIT_EXACT_OPTIMIZATIONS"
 _EXACT_CUDA_GRAPH_ENV = "DOVE_USE_EXACT_CUDA_GRAPHS"
 _DOPT_GRAPH_CACHE: dict[tuple[object, ...], dict[str, object]] = {}
 _FEDOROV_GRAPH_CACHE: dict[tuple[object, ...], dict[str, object]] = {}
+_TRAJECTORY_GRAPH_CACHE: dict[tuple[object, ...], dict[str, object]] = {}
 
 
 def _profile_enabled(features: torch.Tensor) -> bool:
@@ -77,6 +79,235 @@ def _cfg_bool(config: DoveConfig, name: str, default: bool) -> bool:
             return False
         raise ValueError(f"{name} must be a boolean, got {value!r}")
     return bool(value)
+
+
+def _trajectory_signals_eager(
+    metric_frames: torch.Tensor,
+    coords: torch.Tensor,
+    spatial_penalty: float,
+) -> tuple[
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]],
+]:
+    """Measure bidirectional novelty and second-order motion."""
+    spatial_distance = torch.cdist(coords.float(), coords.float(), p=2)
+    frame_event, forward_novelty, matches = _temporal_signals(
+        metric_frames,
+        coords,
+        spatial_penalty,
+        spatial_distance,
+    )
+    frame_count, tokens_per_frame, _ = metric_frames.shape
+    backward_novelty = torch.zeros_like(forward_novelty)
+    curvature = torch.zeros_like(forward_novelty)
+    next_matches: list[torch.Tensor] = []
+    for frame_idx in range(frame_count - 1):
+        current = metric_frames[frame_idx]
+        following = metric_frames[frame_idx + 1]
+        raw_similarity = current @ following.transpose(0, 1)
+        match_score = (
+            raw_similarity
+            - float(max(0.0, spatial_penalty)) * spatial_distance
+        )
+        best_following = match_score.argmax(dim=1)
+        token_ids = torch.arange(
+            tokens_per_frame,
+            device=metric_frames.device,
+        )
+        matched_similarity = raw_similarity[token_ids, best_following]
+        backward_novelty[frame_idx] = (
+            (1.0 - matched_similarity).clamp(0.0, 2.0) * 0.5
+        )
+        next_matches.append(best_following)
+
+    if frame_count > 1:
+        backward_novelty[-1] = forward_novelty[-1]
+    for frame_idx in range(1, frame_count - 1):
+        previous_indices = matches[frame_idx - 1][0]
+        following_indices = next_matches[frame_idx]
+        current = metric_frames[frame_idx]
+        incoming = current - metric_frames[frame_idx - 1][previous_indices]
+        outgoing = metric_frames[frame_idx + 1][following_indices] - current
+        direction_change = 1.0 - F.cosine_similarity(
+            incoming,
+            outgoing,
+            dim=-1,
+            eps=1e-6,
+        )
+        motion_gate = torch.sqrt(
+            incoming.norm(dim=-1) * outgoing.norm(dim=-1)
+        ).clamp(0.0, 1.0)
+        curvature[frame_idx] = (
+            direction_change.clamp(0.0, 2.0) * 0.5 * motion_gate
+        )
+
+    novelty = _minmax(
+        0.5 * forward_novelty + 0.5 * backward_novelty,
+        dim=-1,
+    )
+    curvature = _minmax(curvature, dim=-1)
+    return frame_event, forward_novelty, novelty, curvature, matches
+
+
+def _trajectory_signals(
+    metric_frames: torch.Tensor,
+    coords: torch.Tensor,
+    spatial_penalty: float,
+) -> tuple[
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    torch.Tensor,
+    list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]],
+]:
+    """Run the V3 trajectory program eagerly or from an exact CUDA graph."""
+    if not _exact_cuda_graph_enabled(metric_frames):
+        return _trajectory_signals_eager(
+            metric_frames,
+            coords,
+            spatial_penalty,
+        )
+
+    device_index = metric_frames.device.index
+    key = (
+        device_index,
+        tuple(metric_frames.shape),
+        metric_frames.dtype,
+        tuple(coords.shape),
+        coords.dtype,
+        float(spatial_penalty),
+    )
+    cached = _TRAJECTORY_GRAPH_CACHE.get(key)
+    if cached is None:
+        static_metric = metric_frames.detach().clone()
+        static_coords = coords.detach().clone()
+        try:
+            warmup_stream = torch.cuda.Stream(device=metric_frames.device)
+            warmup_stream.wait_stream(
+                torch.cuda.current_stream(metric_frames.device)
+            )
+            with torch.cuda.stream(warmup_stream):
+                _trajectory_signals_eager(
+                    static_metric,
+                    static_coords,
+                    spatial_penalty,
+                )
+            torch.cuda.current_stream(metric_frames.device).wait_stream(
+                warmup_stream
+            )
+
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                static_output = _trajectory_signals_eager(
+                    static_metric,
+                    static_coords,
+                    spatial_penalty,
+                )
+            cached = {
+                "graph": graph,
+                "metric": static_metric,
+                "output": static_output,
+            }
+            print(
+                "[DOVE] captured trajectory CUDA graph "
+                f"for shape={tuple(metric_frames.shape)}"
+            )
+        except RuntimeError as error:
+            cached = {"disabled": True}
+            print(
+                "[DOVE] trajectory CUDA graph unavailable; "
+                f"using eager path: {error}"
+            )
+        _TRAJECTORY_GRAPH_CACHE[key] = cached
+
+    if bool(cached.get("disabled", False)):
+        return _trajectory_signals_eager(
+            metric_frames,
+            coords,
+            spatial_penalty,
+        )
+
+    static_metric = cached["metric"]
+    assert isinstance(static_metric, torch.Tensor)
+    static_metric.copy_(metric_frames)
+    graph = cached["graph"]
+    assert isinstance(graph, torch.cuda.CUDAGraph)
+    graph.replay()
+    return cached["output"]  # type: ignore[return-value]
+
+
+def _component_support(
+    metric_flat: torch.Tensor,
+    component_ids: torch.Tensor,
+    component_sizes: torch.Tensor,
+    frame_ids: torch.Tensor,
+    frame_count: int,
+) -> torch.Tensor:
+    """Reward persistent but non-static trajectories."""
+    component_count = int(component_sizes.numel())
+    feature_dim = int(metric_flat.shape[-1])
+    sums = torch.zeros(
+        (component_count, feature_dim),
+        dtype=torch.float32,
+        device=metric_flat.device,
+    )
+    sums.index_add_(0, component_ids, metric_flat.float())
+    means = F.normalize(
+        sums / component_sizes.float().clamp_min(1.0).unsqueeze(1),
+        p=2,
+        dim=-1,
+        eps=1e-6,
+    )
+    variation_token = (
+        1.0 - torch.sum(metric_flat * means[component_ids], dim=-1)
+    ).clamp(0.0, 2.0) * 0.5
+    variation_sum = torch.zeros(
+        component_count,
+        dtype=torch.float32,
+        device=metric_flat.device,
+    )
+    variation_sum.index_add_(0, component_ids, variation_token)
+    variation = variation_sum / component_sizes.float().clamp_min(1.0)
+
+    first = torch.full(
+        (component_count,),
+        frame_count,
+        dtype=torch.long,
+        device=metric_flat.device,
+    )
+    last = torch.full(
+        (component_count,),
+        -1,
+        dtype=torch.long,
+        device=metric_flat.device,
+    )
+    first.scatter_reduce_(
+        0,
+        component_ids,
+        frame_ids,
+        reduce="amin",
+        include_self=True,
+    )
+    last.scatter_reduce_(
+        0,
+        component_ids,
+        frame_ids,
+        reduce="amax",
+        include_self=True,
+    )
+    span = (
+        (last - first + 1).clamp_min(1).float() / max(1, frame_count)
+    )
+    mass = torch.log1p(component_sizes.float())
+    mass = mass / mass.max().clamp_min(1e-6)
+    component_score = _minmax(
+        0.42 * span + 0.28 * mass + 0.30 * variation,
+        dim=0,
+    )
+    return component_score[component_ids]
 
 
 def _write_dove_diagnostics(
@@ -223,6 +454,7 @@ def _candidate_pool(
     query_relevance: torch.Tensor,
     mandatory: list[int],
     multiplier: float,
+    use_trajectory: bool = True,
 ) -> torch.Tensor:
     total_tokens = int(quality.numel())
     limit = min(total_tokens, max(budget, int(math.ceil(budget * max(1.0, multiplier)))))
@@ -236,6 +468,7 @@ def _candidate_pool(
             spatial_ids=spatial_ids,
             query_relevance=query_relevance,
             limit=limit,
+            use_trajectory=use_trajectory,
         )
         if not _exact_optimization_audit_enabled():
             return fast_candidates
@@ -277,6 +510,23 @@ def _candidate_pool(
         query_offers = list(zip(query_scores_cpu, query_tokens_cpu))
         query_offers.sort(key=lambda item: (-item[0], item[1]))
         offer([token for _, token in query_offers])
+        if len(candidates) >= limit:
+            return finish()
+
+    # Semantic trajectory representatives make rare persistent objects eligible.
+    if use_trajectory:
+        quality_cpu = quality.detach().float().cpu().tolist()
+        component_cpu = component_ids.detach().cpu().tolist()
+        representatives: dict[int, int] = {}
+        for token, component in enumerate(component_cpu):
+            previous = representatives.get(component)
+            if previous is None or quality_cpu[token] > quality_cpu[previous]:
+                representatives[component] = token
+        component_tokens = sorted(
+            representatives.values(),
+            key=lambda token: (-quality_cpu[token], token),
+        )
+        offer(component_tokens)
         if len(candidates) >= limit:
             return finish()
 
@@ -358,6 +608,7 @@ def _candidate_pool_without_certificates(
     spatial_ids: torch.Tensor,
     query_relevance: torch.Tensor,
     limit: int,
+    use_trajectory: bool,
 ) -> torch.Tensor:
     """Exact no-certificate offer stream without host transfers or Python sets."""
     total_tokens = int(quality.numel())
@@ -376,6 +627,15 @@ def _candidate_pool_without_certificates(
             query_relevance.reshape(-1),
             query_groups,
             query_tokens,
+            total_tokens,
+        )
+        offer_streams.append(best[_stable_score_token_order(scores, best)])
+
+    if use_trajectory:
+        best, scores = _best_token_per_group(
+            quality,
+            component_ids,
+            token_ids,
             total_tokens,
         )
         offer_streams.append(best[_stable_score_token_order(scores, best)])
@@ -1201,32 +1461,38 @@ def _dove_compression(
         _profile_record(phase_events, "metric_layout", 1)
 
         _profile_record(phase_events, "trajectory_components", 0)
-        frame_event = torch.zeros(
+        frame_event, _, novelty_2d, curvature_2d, matches = (
+            _trajectory_signals(
+                metric_frames,
+                coords,
+                _cfg_float(
+                    dove_config,
+                    "dove_spatial_penalty",
+                    0.08,
+                ),
+            )
+        )
+        component_ids, component_sizes = _build_components_on_device(
             frame_count,
-            dtype=torch.float32,
-            device=video_features.device,
+            tokens_per_frame,
+            frame_event,
+            matches,
+            _cfg_float(
+                dove_config,
+                "dove_track_threshold",
+                0.82,
+            ),
         )
-        novelty_2d = torch.zeros(
-            (frame_count, tokens_per_frame),
-            dtype=torch.float32,
+        frame_ids = torch.arange(
+            frame_count,
             device=video_features.device,
-        )
-        curvature_2d = torch.zeros_like(novelty_2d)
-        component_ids = torch.arange(
-            total_tokens,
-            dtype=torch.long,
-            device=video_features.device,
-        )
-        component_sizes = torch.ones(
-            total_tokens,
-            dtype=torch.long,
-            device=video_features.device,
-        )
-        frame_ids = torch.arange(frame_count, device=video_features.device).repeat_interleave(tokens_per_frame)
-        component_value = torch.zeros(
-            total_tokens,
-            dtype=torch.float32,
-            device=video_features.device,
+        ).repeat_interleave(tokens_per_frame)
+        component_value = _component_support(
+            metric_flat,
+            component_ids,
+            component_sizes,
+            frame_ids,
+            frame_count,
         )
         _profile_record(phase_events, "trajectory_components", 1)
 
@@ -1323,6 +1589,7 @@ def _dove_compression(
                     "dove_candidate_multiplier",
                     2.5,
                 ),
+                use_trajectory=use_trajectory,
             )
         else:
             candidate_indices = torch.arange(
