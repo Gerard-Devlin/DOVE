@@ -26,13 +26,13 @@
 ## 🔥 News
 
 - [2026.08.28] 🚀 Initialize the public DOVE repository.
-- [2026.08.28] ✨ Release DOVE integrations for LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL.
+- [2026.08.28] ✨ Release DOVE integrations for LLaVA-OneVision, LLaVA-Video, and Qwen3-VL.
 - [2026.08.28] 📊 Release LMMs-Eval reproduction scripts and the Vanilla-versus-DOVE efficiency benchmark.
 
 ## 📋 Todo List
 
 - [x] Release the DOVE compression implementation.
-- [x] Support LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL.
+- [x] Support LLaVA-OneVision, LLaVA-Video, and Qwen3-VL.
 - [x] Support evaluation with [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval).
 - [x] Release reproducible efficiency measurement for prefilling and TTFT.
 - [ ] Release the paper and project page.
@@ -42,7 +42,7 @@
 1. **Training-free and plug-and-play.** DOVE wraps an existing Video LLM without additional training or model-weight updates.
 2. **D-optimal visual evidence coresets.** DOVE selects a compact, query-aware set of complementary visual tokens instead of ranking tokens independently.
 3. **Designed for extreme compression.** Candidate screening, feature whitening, exchange refinement, and residual fusion preserve complementary evidence under very small token budgets.
-4. **Broad model support.** The released implementation supports LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL through a unified public interface.
+4. **Broad model support.** The released implementation supports LLaVA-OneVision, LLaVA-Video, and Qwen3-VL through a unified public interface.
 
 ## 🌈 Method
 
@@ -117,9 +117,6 @@ METHODS=dove RATES=0.01 bash scripts/llava_ov.sh
 
 # LLaVA-Video
 METHODS=dove RATES=0.01 bash scripts/llava_vid.sh
-
-# Qwen2.5-VL
-METHODS=dove RATES=0.01 bash scripts/qwen2_5_vl.sh
 
 # Qwen3-VL
 METHODS=dove RATES=0.01 bash scripts/qwen3_vl.sh
