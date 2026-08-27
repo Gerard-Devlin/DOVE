@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 from operator import attrgetter
 from llava.model.builder import load_pretrained_model
 from llava.mm_utils import (
-    get_model_name_from_path,
     process_images,
     tokenizer_image_token,
 )
@@ -59,7 +58,7 @@ def load_video(video_path, max_frames_num):
 
 def get_model(model_path: str):
     """Load the model from the specified path."""
-    model_name = get_model_name_from_path(model_path)
+    model_name = "llava_qwen"
     device_map = "auto"
     llava_model_args = {
         "multimodal": True,
