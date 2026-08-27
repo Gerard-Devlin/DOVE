@@ -1,6 +1,6 @@
 """Public entry point for the released DOVE compression path.
 
-The implementation fixes hard certificates and trajectory/event dynamics off
+The implementation fixes trajectory/event dynamics off
 while preserving D-optimal selection, refinement, fusion, and diagnostics.
 """
 
@@ -33,11 +33,10 @@ def dove_compression(
     dove_config: DoveConfig,
     question_features: Optional[torch.Tensor] = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Run released DOVE with no hard certificates or trajectory dynamics."""
+    """Run the released DOVE D-optimal compression path."""
     overrides = {
         # The private core uses this marker for strict token-budget rounding.
         "compression_variant": "_dove_core",
-        "dove_certificate_budget_ratio": 0.0,
         "dove_use_trajectory": False,
     }
     previous = {

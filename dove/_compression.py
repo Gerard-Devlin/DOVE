@@ -1169,16 +1169,6 @@ def _dove_compression(
     compression_variant = str(
         getattr(dove_config, "compression_variant", "")
     ).strip().lower()
-    qwen_v3_certificate_policy = False
-    qwen_certificate_ratio = 0.0
-    certificate_ratio = 0.0
-    effective_certificate_ratio = 0.0
-    certificate_limit = 0
-    certificate_cap_active = True
-    certificate_stats: dict[str, int] = {}
-    qwen_certificate_limit = 0
-    qwen_certificate_cap_active = False
-    original_certificate_count = 0
     selection_objective = "d_optimal"
     use_trajectory = False
     use_query = True
@@ -1316,7 +1306,7 @@ def _dove_compression(
         demand_weight = demand_weight / demand_weight.sum().clamp_min(1e-6)
         _profile_record(phase_events, "quality_signals", 1)
 
-        _profile_record(phase_events, "certificates_candidates", 0)
+        _profile_record(phase_events, "candidate_pool", 0)
         mandatory = []
         query_seeds = []
         if use_candidate_pool:
@@ -1340,7 +1330,7 @@ def _dove_compression(
                 dtype=torch.long,
                 device=video_features.device,
             )
-        _profile_record(phase_events, "certificates_candidates", 1)
+        _profile_record(phase_events, "candidate_pool", 1)
 
         _profile_record(phase_events, "design_whitening", 0)
         design = _design_features(
@@ -1444,55 +1434,6 @@ def _dove_compression(
     setattr(dove_config, "last_dove_target_tokens", float(budget))
     setattr(dove_config, "last_dove_candidate_tokens", float(candidates))
     setattr(dove_config, "last_dove_component_count", float(components))
-    setattr(dove_config, "last_dove_certificate_count", float(len(mandatory)))
-    setattr(
-        dove_config,
-        "last_dove_original_certificate_count",
-        float(original_certificate_count),
-    )
-    setattr(
-        dove_config,
-        "last_dove_certificate_budget_ratio",
-        float(effective_certificate_ratio),
-    )
-    setattr(
-        dove_config,
-        "last_dove_certificate_limit",
-        float(certificate_limit),
-    )
-    setattr(
-        dove_config,
-        "last_dove_certificate_cap_active",
-        bool(certificate_cap_active),
-    )
-    setattr(
-        dove_config,
-        "last_dove_qwen_certificate_cap_active",
-        bool(qwen_certificate_cap_active),
-    )
-    setattr(
-        dove_config,
-        "last_dove_qwen_certificate_limit",
-        float(qwen_certificate_limit),
-    )
-    free_dopt_slots = max(0, int(budget) - len(mandatory))
-    certificate_pressure = len(mandatory) / float(max(1, budget))
-    dopt_slot_ratio = free_dopt_slots / float(max(1, budget))
-    setattr(
-        dove_config,
-        "last_dove_certificate_pressure",
-        float(certificate_pressure),
-    )
-    setattr(
-        dove_config,
-        "last_dove_free_dopt_slots",
-        float(free_dopt_slots),
-    )
-    setattr(
-        dove_config,
-        "last_dove_dopt_slot_ratio",
-        float(dopt_slot_ratio),
-    )
     setattr(dove_config, "last_dove_query_seed_count", float(len(query_seeds)))
     setattr(dove_config, "last_dove_query_confidence", float(query_confidence))
     setattr(dove_config, "last_dove_swap_count", float(swaps))
@@ -1515,22 +1456,6 @@ def _dove_compression(
         "target_tokens": int(budget),
         "output_tokens": int(output.shape[0]),
         "backbone": backbone,
-        "certificate_count": int(len(mandatory)),
-        "original_certificate_count": int(original_certificate_count),
-        "certificate_pressure": float(certificate_pressure),
-        "original_certificate_pressure": float(
-            original_certificate_count / float(max(1, budget))
-        ),
-        "free_dopt_slots": int(free_dopt_slots),
-        "dopt_slot_ratio": float(dopt_slot_ratio),
-        "certificate_budget_ratio": float(effective_certificate_ratio),
-        "configured_certificate_budget_ratio": float(certificate_ratio),
-        "certificate_limit": int(certificate_limit),
-        "certificate_cap_active": bool(certificate_cap_active),
-        "qwen_certificate_policy": bool(qwen_v3_certificate_policy),
-        "qwen_certificate_cap_active": bool(qwen_certificate_cap_active),
-        "qwen_certificate_budget_ratio": float(qwen_certificate_ratio),
-        "qwen_certificate_limit": int(qwen_certificate_limit),
         "candidate_count": int(candidates),
         "component_count": int(components),
         "query_seed_count": int(len(query_seeds)),
@@ -1538,24 +1463,10 @@ def _dove_compression(
         "swap_count": int(swaps),
         "logdet": float(logdet),
         "selection_objective": selection_objective,
-        "use_spatiotemporal_certificates": False,
         "use_trajectory": bool(use_trajectory),
         "use_query": bool(use_query),
         "use_candidate_pool": bool(use_candidate_pool),
     }
-    diagnostics.update(
-        {
-            f"certificate_{key}": int(value)
-            for key, value in certificate_stats.items()
-        }
-    )
-    if qwen_v3_certificate_policy:
-        diagnostics.update(
-            {
-                f"qwen_certificate_{key}": int(value)
-                for key, value in certificate_stats.items()
-            }
-        )
     setattr(dove_config, "last_dove_diagnostics", diagnostics)
     _write_dove_diagnostics(dove_config, diagnostics)
     return output, plan.anchor_indices

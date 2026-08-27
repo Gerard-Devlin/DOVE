@@ -49,10 +49,7 @@ class DoveConfig:
     dove_assignment_temperature: float = field(default=0.07)
 
     # Fixed production choices. They are not exposed as public switches.
-    dove_certificate_budget_ratio: float = field(default=0.0, init=False)
-    dove_qwen_certificate_budget_ratio: float = field(default=0.0, init=False)
     dove_selection_objective: str = field(default="d_optimal", init=False)
-    dove_use_spatiotemporal_certificates: bool = field(default=True, init=False)
     dove_use_spatiotemporal_design: bool = field(default=True, init=False)
     dove_use_trajectory: bool = field(default=False, init=False)
     dove_use_query: bool = field(default=True, init=False)
