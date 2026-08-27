@@ -100,9 +100,11 @@ Inference demos are provided in `playground/`. For example:
 
 ```bash
 python playground/llava_ov_infer.py \
+    --model_path "$MODEL" \
     --video_path assets/Qgr4dcsY-60.mp4 \
     --question "Describe the video in detail." \
     --num_frames 32 \
+    --retention_ratio 0.05 \
     --enable_dove true
 ```
 
