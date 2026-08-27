@@ -1,4 +1,4 @@
-# DOVE: D-Optimal Visual Evidence Coresets for Extreme Video Token Compression
+# 🕊DOVE: D-Optimal Visual Evidence Coresets for Extreme Video Token Compression
 
 <div align="center">
 <!-- Author information intentionally left blank. -->
