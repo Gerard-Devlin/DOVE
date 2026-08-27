@@ -60,7 +60,7 @@ def load_video(video_path, max_frames_num):
 def get_model(model_path: str):
     """Load the model from the specified path."""
     model_name = "llava_qwen"
-    device_map = "auto"
+    device_map = "cuda:0"
     llava_model_args = {
         "multimodal": True,
     }
