@@ -21,7 +21,6 @@
 8. [Efficiency](#-efficiency)
 9. [Repository Layout](#-repository-layout)
 10. [Acknowledgement](#-acknowledgement)
-11. [Citation](#-citation)
 
 ## 🔥 News
 
@@ -161,15 +160,3 @@ tools/flops/         Theoretical FLOP calculators
 ## 👏 Acknowledgement
 
 This repository derives portions of its model integration and project structure from [FlashVID](https://github.com/Fanziyang-v/FlashVID), released under the MIT License. It also builds on [LLaVA-NeXT](https://github.com/LLaVA-VL/LLaVA-NeXT), [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval), [Hugging Face Transformers](https://github.com/huggingface/transformers), and the [Qwen-VL](https://github.com/QwenLM/Qwen3-VL) family. We thank the authors for their excellent open-source work. See [NOTICE](NOTICE) for the upstream copyright notices.
-
-## 📜 Citation
-
-If you find DOVE useful in your research, please consider citing:
-
-```bibtex
-@article{dove2026,
-    title  = {DOVE: D-Optimal Visual Evidence Coresets for Extreme Video Token Compression},
-    author = {},
-    year   = {2026}
-}
-```
