@@ -213,7 +213,11 @@ analysis_pull
 # Private paper draft and submission materials
 /paper/
 
-# Temporary upstream audit repositories
-/.audit_flashvid_upstream/
-/.tmp_vcast_audit/
-/.tmp_vidcom2_audit/
+# Local agent state and temporary audit worktrees
+/.agents/
+/.codex/
+/.codex_tmp/
+/.audit_*/
+/.tmp_*_audit/
+/.tmp_pycache/
+/tmp/

@@ -1,168 +1,178 @@
-# FlashVID: Efficient Video Large Language Models via Training-free Tree-based Spatiotemporal Token Merging
+# DOVE: D-Optimal Visual Evidence Coresets for Extreme Video Token Compression
 
 <div align="center">
-<a href="https://scholar.google.com/citations?user=myU7V58AAAAJ&hl=en">Ziyang Fan</a><sup>1</sup>,&nbsp; <a href="https://github.com/Mirei124">Keyu Chen</a><sup>1</sup>,&nbsp; <a href="https://github.com/xrlexpert">Ruilong Xing</a><sup>1</sup>,&nbsp; <a href="https://scholar.google.com/citations?user=dQssXVsAAAAJ&hl=en">Yulin Li</a><sup>1</sup>,&nbsp; <a href="https://scholar.google.com/citations?user=5cIodxsAAAAJ&hl=en">Li Jiang</a><sup>2,3</sup>,&nbsp; <a href="https://scholar.google.com/citations?user=mEjhz-IAAAAJ&hl=en">Zhuotao Tian</a><sup>1,3*</sup>&nbsp;
-<br>
-<sup>1</sup> Harbin Institute of Technology (Shenzhen) &nbsp;&nbsp;&nbsp; <sup>2</sup> The Chinese University of Hong Kong (Shenzhen)<br> <sup>3</sup> Shenzhen Loop Area Institute
-<br>
-<sup>*</sup>Corresponding Author
-<br>
-<a href='https://iclr.cc/'><img src='https://img.shields.io/badge/ICLR-2026-78CA2E.svg'></a> &nbsp;
-<a href='https://openreview.net/forum?id=H6rDX4w6Al'><img src='https://img.shields.io/badge/Paper-Openreview-8D1B12.svg'></a> &nbsp;
+<!-- Author information intentionally left blank. -->
+<a href="https://github.com/Gerard-Devlin/DOVE"><img src="https://img.shields.io/badge/Project-DOVE-2F6B5F.svg" alt="Project"></a> &nbsp;
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a> &nbsp;
-<a href='https://fanziyang-v.github.io/FlashVID/'><img src='https://img.shields.io/badge/Project-Page-Green'></a> &nbsp;
-<a href="https://arxiv.org/abs/2602.08024"><img src="https://img.shields.io/badge/arXiv-2602.08024-b31b1b.svg"></a> &nbsp;
-<a href="https://huggingface.co/"><img src="https://img.shields.io/badge/transformers-4.57-FFD21E.svg" alt="transformers"></a> &nbsp;
-<!-- <a href="https://python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776ab.svg" alt="Python"></a> &nbsp; -->
-<!-- <a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-2.5%2B-DF3411.svg" alt="PyTorch"></a> &nbsp; -->
-<!-- <a href="#"><img src="https://img.shields.io/badge/#.svg"></a> &nbsp; -->
+<a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg" alt="Python"></a> &nbsp;
+<a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-2.5%2B-EE4C2C.svg" alt="PyTorch"></a> &nbsp;
+<a href="https://huggingface.co/"><img src="https://img.shields.io/badge/Transformers-4.57-FFD21E.svg" alt="Transformers"></a>
 </div>
 
-## 🔖Table of Contents
+## 🔖 Table of Contents
 
-1. [News](#news)
-2. [Todo List](#todo-list)
-3. [Highlights](#highlights)
-4. [Motivation](#motivation)
-5. [Method](#method)
-6. [Installation](#installation)
-7. [Quickstart](#quickstart)
-8. [Evaluation](#evaluation)
-9. [Acknowledgement](#acknowledgement)
-10. [Citation](#citation)
+1. [News](#-news)
+2. [Todo List](#-todo-list)
+3. [Highlights](#-highlights)
+4. [Method](#-method)
+5. [Installation](#-installation)
+6. [Quickstart](#-quickstart)
+7. [Evaluation](#-evaluation)
+8. [Efficiency](#-efficiency)
+9. [Repository Layout](#-repository-layout)
+10. [Acknowledgement](#-acknowledgement)
+11. [Citation](#-citation)
 
-## 🔥News
+## 🔥 News
 
-- [2026.02.10] 🚀Release our paper on arXiv.
-- [2026.02.06] 🍾Our paper has been selected as an **Oral Presentation** at **ICLR 2026**.
-- [2026.02.01] ✨Release FlashVID code and inference demos on _Qwen2.5-VL_ and _Qwen3-VL_.
-- [2026.01.31] 🚀Release this repository to the public.
-- [2026.01.30] ✨Release FlashVID code and inference demos on _LLaVA-OneVision_ and _LLaVA-Video_.
-- [2026.01.30] 👏Initialize this GitHub repository.
-- [2026.01.26] 🎉Our training-free inference acceleration method [FlashVID](https://openreview.net/forum?id=H6rDX4w6Al) has been accepted at **ICLR 2026**.
-- [2025.12.06] 🌟Release the GitHub repository of [DyTok](https://github.com/yu-lin-li/DyToK).
-- [2025.09.18] 🎉 Our training-free inference acceleration framework [DyTok](https://www.arxiv.org/abs/2512.06866) has been accepted at **NeurIPS 2025**.
+- [2026.08.28] 🚀 Initialize the public DOVE repository.
+- [2026.08.28] ✨ Release DOVE integrations for LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL.
+- [2026.08.28] 📊 Release LMMs-Eval reproduction scripts and the Vanilla-versus-DOVE efficiency benchmark.
 
-## 📋Todo List
+## 📋 Todo List
 
-- [ ] Optimize code efficiency
-- [x] Release FlashVID code on LLaVA-OneVision and LLaVA-Video.
-- [x] Release inference demos on different Video LLMs with FlashVID.
-- [x] Support evaluation using [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval).
-- [x] Release FlashVID code on Qwen2.5-VL and Qwen3-VL.
-- [x] Release our paper on arXiv.
+- [x] Release the DOVE compression implementation.
+- [x] Support LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL.
+- [x] Support evaluation with [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval).
+- [x] Release reproducible efficiency measurement for prefilling and TTFT.
+- [ ] Release the paper and project page.
 
-## ✨Highlights
+## ✨ Highlights
 
-![FlashVID Teaser](assets/teaser.png)
+1. **Training-free and plug-and-play.** DOVE wraps an existing Video LLM without additional training or model-weight updates.
+2. **D-optimal visual evidence coresets.** DOVE selects a compact, query-aware set of complementary visual tokens instead of ranking tokens independently.
+3. **Designed for extreme compression.** Candidate screening, feature whitening, exchange refinement, and residual fusion preserve complementary evidence under very small token budgets.
+4. **Broad model support.** The released implementation supports LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL through a unified public interface.
 
-1. Our FlashVID significantly outperforms previous state-of-the-art acceleration frameworks (e.g., VisionZip, FastVID) across **three** representative VLLMs (i.e., LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL) on **five** widely used video understanding benchmarks (i.e., VideoMME, EgoSchema, LongVideoBench, MVBench, MLVU).
-2. FlashVID can serve as a training-free and plug-and-play module for extending long video frames, enabling a **10x** increase in video frame input to Qwen2.5-VL, resulting in **8.6%** within the same computational budget.
-3. Existing efficient Video LLM methods often independently compress spatial and temporal redundancy, overlooking the intrinsic spatiotemporal relationships in videos. To address this, we present a **simple yet effective** solution: Tree-based Spatiotemporal Token Merging (TSTM) for fine-grained spatiotemporal redundancy compression.
+## 🌈 Method
 
-## 💡Motivation
+DOVE converts dense video features into a compact evidence coreset in four stages:
 
-![Motivation](assets/motivation.png)
+1. **Evidence characterization** combines attention, local detail, structural information, and query relevance.
+2. **Candidate construction** screens the full visual sequence while preserving spatial and temporal coverage.
+3. **D-optimal selection** maximizes the joint information volume of the retained evidence, followed by Fedorov-style exchange refinement.
+4. **Residual fusion** assigns discarded evidence to selected anchors while keeping the final visual-token budget fixed.
 
-In this work, we identify two key observations about spatiotemporal redundancy in videos:
+The public release uses the paper configuration: certificate allocation is fixed to zero, trajectory/event features are disabled, and the production selector is fixed to D-optimal selection.
 
-1. **Temporal redundancy is not bound to fixed spatial locations.** Semantically consistent elements in videos often shift in spatial position, scale, or appearance due to motion and scene dynamics, making rigid spatial correspondence across frames unreliable
-2. **Spatial and temporal redundancy are inherently coupled.** Redundant regions within a single frame frequently persist across multiple frames. Decoupled spatiotemporal redundancy compression overlooks the intrinsic spatiotemporal relationships, leading to suboptimal compression.
+## 📦 Installation
 
-To achieve better spatiotemporal redundancy compression, we present a **simple yet effective** solution: **Tree-based Spatiotemporal Token Merging (TSTM)** for fine-grained spatiotemporal redundancy compression, complemented by the **Attention and Diversity-based Token Selection (ADTS)** module for informative token selection.
+We recommend [uv](https://github.com/astral-sh/uv) for environment and package management.
 
-## 🌈Method
-
-![Method](assets/method.png)
-
-**Illustration of FlashVID**. We compress visual tokens by two synergistic modules.
-
-1. **Attention and Diversity-based Token Selection (ADTS)** prioritizes spatiotemporally informative tokens while ensuring feature diversity by solving a calibrated Max-Min Diversity Problem (MMDP);
-2. **Tree-based Saptiotemporal Token Merging (TSTM)** models redundancy by spatiotemporal redundancy trees, which effectively capture fine-grained video dynamics. Each redundancy tree will be aggregated into a single token representation.
-
-## 📦Installation
-
-In this project, we use [uv](https://github.com/astral-sh/uv) for package management.
-
-1. **Clone this repository and navigate to the FlashVID folder:**
+1. **Clone the repository and enter the project directory:**
 
 ```bash
-git clone https://github.com/Fanziyang-v/FlashVID.git
-cd FlashVID
+git clone https://github.com/Gerard-Devlin/DOVE.git
+cd DOVE
 ```
 
-2. **Install the inference package:**
+2. **Create the environment and install dependencies:**
 
 ```bash
 uv sync
+source .venv/bin/activate
 ```
 
-## 🚀Quickstart
+An existing CUDA-enabled PyTorch environment can instead use:
 
-FlashVID's code is easy to use and works out of the box. Just wrap the model with the `flashvid()` function. Currently, FlashVID supports LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL.
+```bash
+pip install -e .
+```
+
+## 🚀 Quickstart
+
+DOVE can be applied by wrapping a loaded model with the `dove()` function:
 
 ```python
-from flashvid import flashvid
+from dove import dove
 
-model = flashvid(
+model = dove(
     model,
-    retention_ratio=0.1,
-    alpha=0.7,
-    temporal_threshold=0.8,
+    retention_ratio=0.01,
+    expansion=1.30,
+    pruning_layer=20,
+    llm_retention_ratio=0.1923076923,
 )
 ```
 
-📝**Note**: You can override the default parameters (e.g., retention ratio) in the `flashvid()` wrapper function.
+The wrapper modifies the model in place and returns it. The parameters above are the released LLaVA configuration. For Qwen3-VL, use `expansion=1.25`, `pruning_layer=28`, and `llm_retention_ratio=0.1`.
 
-Inference demos are provided in `playground/`. Here is an running example:
+Inference demos are provided in `playground/`. For example:
 
 ```bash
 python playground/llava_ov_infer.py \
-    --video-path assets/Qgr4dcsY-60.mp4 \
+    --video_path assets/Qgr4dcsY-60.mp4 \
     --question "Describe the video in detail." \
-    --num-frames 32 \
-    --enable-flashvid
+    --num_frames 32 \
+    --enable_dove true
 ```
 
-## 📊Evaluation
+## 📊 Evaluation
 
-In this project, all the experiments are conducted using [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval). We provide FlashVID evaluation scripts in `scripts/`, including LLaVA-OneVision, LLaVA-Video, Qwen2.5-VL, and Qwen3-VL. You can run the scripts to reproduce our experimental results:
+All benchmark experiments use the bundled [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval) integration. Set `PRETRAINED` to a local checkpoint when running offline. The default task list contains VideoMME, EgoSchema, LongVideoBench, and MVBench.
 
 ```bash
-bash scripts/llava_ov.sh
+# LLaVA-OneVision
+METHODS=dove RATES=0.01 bash scripts/llava_ov.sh
+
+# LLaVA-Video
+METHODS=dove RATES=0.01 bash scripts/llava_vid.sh
+
+# Qwen2.5-VL
+METHODS=dove RATES=0.01 bash scripts/qwen2_5_vl.sh
+
+# Qwen3-VL
+METHODS=dove RATES=0.01 bash scripts/qwen3_vl.sh
 ```
 
-📝**Note**: It is extremely easy to integrate FlashVID into LMMs-Eval by adding specific parameters in `__init__()` and wrapping the loaded model with the `flashvid()` function. (See `lmms_eval/models/simple/llava_onevision.py`)
+DOVE is exposed to LMMs-Eval through two model arguments:
 
-## 👏Acknowledgement
+```text
+enable_dove=True,compression_variant=dove
+```
 
-This project is built upon recent open-source works: [FastV](https://github.com/pkunlp-icler/FastV), [VisionZip](https://github.com/dvlab-research/VisionZip), [PruneVID](https://github.com/visual-ai/prunevid), [FastVID](https://github.com/LunarShen/FastVID), [LLaVA-NeXT](https://github.com/LLaVA-VL/LLaVA-NeXT), [Qwen2.5-VL/Qwen3-VL](https://github.com/QwenLM/Qwen3-VL), [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval). Thanks for their excellent work!
+Common environment overrides include `PRETRAINED`, `CUDA_VISIBLE_DEVICES`, `NUM_PROCESSES`, `TASKS`, `RATES`, and `OUTPUT_PATH`.
 
-## 📜Citation
+## ⚡ Efficiency
 
-If you find this project useful in your research, please consider citing:
+The efficiency benchmark compares uncompressed inference with DOVE on a fixed VideoMME manifest. It reports TFLOPs, vision encoding, compression, LLM forward, total prefilling, and time to first token (TTFT).
 
-```bib
-@inproceedings{
-    fan2026flashvid,
-    title={Flash{VID}: Efficient Video Large Language Models via Training-free Tree-based Spatiotemporal Token Merging},
-    author={Ziyang Fan and Keyu Chen and Ruilong Xing and Yulin Li and Li Jiang and Zhuotao Tian},
-    booktitle={The Fourteenth International Conference on Learning Representations},
-    year={2026}
+```bash
+METHODS='vanilla dove' \
+GPU=0 \
+SAMPLE_COUNT=100 \
+NUM_WARMUP=1 \
+NUM_REPEATS=3 \
+DOVE_USE_EXACT_CUDA_GRAPHS=1 \
+bash scripts/efficiency/llava_ov.sh
+```
+
+The output directory contains raw JSONL records and JSON, CSV, Markdown, and LaTeX summaries.
+
+## 📁 Repository Layout
+
+```text
+dove/                DOVE package and compression implementation
+llava/               LLaVA model integration
+lmms-eval/           Evaluation integration
+scripts/             Evaluation and reproduction entry points
+scripts/efficiency/  Vanilla-versus-DOVE timing
+playground/          Minimal inference demos and dataset utilities
+tools/flops/         Theoretical FLOP calculators
+```
+
+## 👏 Acknowledgement
+
+This repository derives portions of its model integration and project structure from [FlashVID](https://github.com/Fanziyang-v/FlashVID), released under the MIT License. It also builds on [LLaVA-NeXT](https://github.com/LLaVA-VL/LLaVA-NeXT), [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval), [Hugging Face Transformers](https://github.com/huggingface/transformers), and the [Qwen-VL](https://github.com/QwenLM/Qwen3-VL) family. We thank the authors for their excellent open-source work. See [NOTICE](NOTICE) for the upstream copyright notices.
+
+## 📜 Citation
+
+If you find DOVE useful in your research, please consider citing:
+
+```bibtex
+@article{dove2026,
+    title  = {DOVE: D-Optimal Visual Evidence Coresets for Extreme Video Token Compression},
+    author = {},
+    year   = {2026}
 }
-```
-
-## ⭐️Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Fanziyang-v/FlashVID&type=Date)](https://star-history.com/#Fanziyang-v/FlashVID&Date)
-
-```
-conda activate graphvid311
-cd ~/GraphVID
-
-export HF_HOME=/gluster/envs/users/wuzhijian/hf_home
-export HF_HUB_CACHE=$HF_HOME/hub
-export HF_DATASETS_CACHE=$HF_HOME/datasets
-export DECORD_EOF_RETRY_MAX=20480
-export CUDA_VISIBLE_DEVICES=7
 ```

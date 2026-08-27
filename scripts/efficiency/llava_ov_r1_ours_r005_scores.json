@@ -1,8 +1,0 @@
-{
-  "vanilla": {"avg_score": 58.4, "rel_acc": 100.0},
-  "fastv": {"avg_score": 47.0, "rel_acc": 80.5},
-  "visionzip": {"avg_score": 43.1, "rel_acc": 73.8},
-  "fastvid": {"avg_score": 43.6, "rel_acc": 74.7},
-  "flashvid": {"avg_score": 46.6, "rel_acc": 79.8},
-  "ours": {"avg_score": 47.4, "rel_acc": 81.2}
-}

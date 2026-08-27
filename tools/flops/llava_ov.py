@@ -29,12 +29,12 @@ D_ff = 18944
 vanilla_flops = compute_flops(D, S, L, H, G, D_ff)
 print(f"LLaVA-OneVision theoretical computational cost: {vanilla_flops / 1e12:.2f} TFLOPs")
 
-# flashvid flops.
+# dove flops.
 K = 20
 R = 0.10 # Retention ratio.
 EXPANSION = 1.25 # Expansion ratio.
 LLM_R = 0.3 # LLM retention ratio.
 S1 = 32 * math.ceil(196 * R * EXPANSION)
 S2 = math.ceil(S1 * LLM_R)
-flashvid_flops = compute_flops(D, S1, K, H, G, D_ff) + compute_flops(D, S2, L - K, H, G, D_ff)
-print(f"FlashVID theoretical computational cost: {flashvid_flops / 1e12:.2f} TFLOPs")
+dove_flops = compute_flops(D, S1, K, H, G, D_ff) + compute_flops(D, S2, L - K, H, G, D_ff)
+print(f"DOVE theoretical computational cost: {dove_flops / 1e12:.2f} TFLOPs")

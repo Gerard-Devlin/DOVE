@@ -8,7 +8,7 @@ The benchmark has three deliberately separate stages:
 
 Video decoding, preprocessing, and model loading happen outside every timed
 region. CUDA events measure vision encoding, outer compression, and the first
-LLM prefill independently. TTFT follows the FlashVID efficiency convention and
+LLM prefill independently. TTFT follows the DOVE efficiency convention and
 is the sum of those three measured stages.
 """
 
@@ -33,27 +33,17 @@ import numpy as np
 import torch
 from decord import VideoReader, cpu
 
-from llava.constants import DEFAULT_IMAGE_TOKEN, IMAGE_TOKEN_INDEX
-from llava.conversation import conv_templates
-from llava.mm_utils import tokenizer_image_token
-from llava.model.builder import load_pretrained_model
-
 warnings.filterwarnings("ignore")
 
-METHOD_ORDER = ("vanilla", "fastv", "visionzip", "fastvid", "flashvid", "ours")
+METHOD_ORDER = ("vanilla", "dove")
 METHOD_LABELS = {
     "vanilla": "Vanilla",
-    "fastv": "FastV",
-    "visionzip": "VisionZip",
-    "fastvid": "FastVID",
-    "flashvid": "FlashVID",
-    "ours": "Ours",
+    "dove": "DOVE",
 }
 DURATION_ORDER = ("short", "medium", "long")
 DEFAULT_DURATION_COUNTS = {"short": 34, "medium": 33, "long": 33}
-DEFAULT_SCORE_FILE = Path("scripts/efficiency/llava_ov_r1_scores.json")
 SAMPLING_PROTOCOL = "uniform_segment_centers_tail_guard_v1"
-CERTVID_PHASE_PREFIX = "certvid_phase_"
+DOVE_PHASE_PREFIX = "dove_phase_"
 
 
 @dataclass(frozen=True)
@@ -63,26 +53,11 @@ class MethodSpec:
     pruning_layer: int
     inner_retention: float
     budget_contract: str
-    token_selection_method: str = "attn_div_v2"
 
 
 METHOD_SPECS = {
     "vanilla": MethodSpec(None, 1.0, 28, 1.0, "uncompressed"),
-    # FastV's published contract applies R at its layer-2 pruning point. Its
-    # first two dense layers are reported in TFLOPs and in the layer-average
-    # audit rather than being silently hidden.
-    "fastv": MethodSpec("fastv", 1.0, 2, 0.01, "post_prune"),
-    "visionzip": MethodSpec("visionzip", 1.0, 28, 1.0, "outer"),
-    "fastvid": MethodSpec("fastvid", 1.0, 28, 1.0, "outer"),
-    "flashvid": MethodSpec("flashvid", 1.25, 20, 0.3, "layer_average"),
-    "ours": MethodSpec(
-        "certvidfinal2",
-        1.30,
-        20,
-        0.1923076923,
-        "layer_average",
-        token_selection_method="attn_div_stable",
-    ),
+    "dove": MethodSpec("dove", 1.30, 20, 0.1923076923, "layer_average"),
 }
 
 
@@ -263,6 +238,8 @@ def resolve_video_path(video_id: str, video_root: Path) -> Path:
 
 
 def get_model(args: argparse.Namespace):
+    from llava.model.builder import load_pretrained_model
+
     overwrite_config = {"mm_spatial_pool_mode": args.mm_spatial_pool_mode}
     tokenizer, model, image_processor, _ = load_pretrained_model(
         args.model_path,
@@ -278,6 +255,10 @@ def get_model(args: argparse.Namespace):
 
 
 def prepare_inputs(tokenizer, image_processor, frames: np.ndarray, prompt_text: str):
+    from llava.constants import DEFAULT_IMAGE_TOKEN, IMAGE_TOKEN_INDEX
+    from llava.conversation import conv_templates
+    from llava.mm_utils import tokenizer_image_token
+
     pixel_values = image_processor.preprocess(frames, return_tensors="pt")[
         "pixel_values"
     ]
@@ -326,52 +307,19 @@ def decode_generated_output(tokenizer, output_ids: torch.Tensor, prompt_length: 
 def apply_method(model, method: str, retention_ratio: float):
     if method == "vanilla":
         return model
-    from flashvid import flashvid
+    from dove import dove
 
     spec = METHOD_SPECS[method]
-    variant = spec.variant
-    if method == "ours":
-        variant = os.getenv("EFFICIENCY_OURS_VARIANT", variant)
     kwargs: dict[str, Any] = {
         "retention_ratio": retention_ratio,
-        "compression_variant": variant,
+        "compression_variant": spec.variant,
         "expansion": spec.expansion,
         "pruning_layer": spec.pruning_layer,
-        # FastV applies the requested budget directly at its pruning layer.
-        # Hybrid methods instead use a fixed inner ratio paired with expansion
-        # to satisfy their layer-average retention contract.
-        "llm_retention_ratio": (
-            retention_ratio if method == "fastv" else spec.inner_retention
-        ),
-        "token_selection_method": spec.token_selection_method,
-        "do_segment": True,
-        "segment_threshold": 0.9,
-        "min_segment_num": 8,
-        "complementary_segment": True,
-        "alpha": 0.70,
-        "temporal_threshold": 0.8,
-        "adapter_budget_uses_expansion": False,
+        "llm_retention_ratio": spec.inner_retention,
+        # The efficiency protocol uses an exact global budget for token audit.
+        "strict_token_budget": True,
     }
-    if method == "fastvid":
-        kwargs.update(
-            fastvid_DySeg_c=8,
-            fastvid_DySeg_tau=0.90,
-            fastvid_STPrune_d=0.40,
-            fastvid_DTM_p=4,
-            fastvid_DTM_beta=0.60,
-        )
-    elif method == "visionzip":
-        kwargs["visionzip_dominant_ratio"] = 65.0 / 70.0
-    elif method == "flashvid":
-        # Explicit strict mode removes the original per-frame ceil surplus.
-        kwargs["strict_token_budget"] = True
-    elif method == "ours":
-        kwargs.update(
-            certv3_budget_uses_expansion=True,
-            certv3_certificate_budget_ratio=0.0,
-            strict_token_budget=True,
-        )
-    return flashvid(model, **kwargs)
+    return dove(model, **kwargs)
 
 
 class StageTimer:
@@ -387,7 +335,7 @@ class StageTimer:
         self.raw_visual_tokens: int | None = None
         self.outer_visual_tokens: int | None = None
         self.llm_outer_visual_tokens: int | None = None
-        self.certvid_phase_events: dict[
+        self.dove_phase_events: dict[
             str, tuple[torch.cuda.Event, torch.cuda.Event]
         ] | None = None
 
@@ -423,7 +371,7 @@ class StageTimer:
             if "llm_forward" not in self.events:
                 start, _ = self._events_for("llm_forward")
                 start.record()
-                config = getattr(self.model, "flashvid_config", None)
+                config = getattr(self.model, "dove_config", None)
                 if config is not None:
                     value = getattr(config, "visual_token_length", None)
                     if value is not None:
@@ -440,10 +388,10 @@ class StageTimer:
 
         if not self.accelerated:
             return
-        import flashvid.llava_arch as flashvid_arch
+        import dove.llava_arch as dove_arch
 
-        original = flashvid_arch.flashvid_compression
-        self.original_compression = (flashvid_arch, original)
+        original = dove_arch.dove_compression
+        self.original_compression = (dove_arch, original)
 
         def timed_compression(*call_args, **call_kwargs):
             video_features = call_kwargs.get("video_features")
@@ -462,13 +410,13 @@ class StageTimer:
                 output = result[0] if isinstance(result, tuple) else result
                 if torch.is_tensor(output):
                     self.outer_visual_tokens = int(output.shape[0])
-                config = getattr(self.model, "flashvid_config", None)
-                phase_events = getattr(config, "_certv3_profile_events", None)
+                config = getattr(self.model, "dove_config", None)
+                phase_events = getattr(config, "_dove_profile_events", None)
                 if phase_events:
-                    self.certvid_phase_events = dict(phase_events)
+                    self.dove_phase_events = dict(phase_events)
             return result
 
-        flashvid_arch.flashvid_compression = timed_compression
+        dove_arch.dove_compression = timed_compression
 
     def read(self) -> dict[str, float]:
         torch.cuda.synchronize()
@@ -480,9 +428,9 @@ class StageTimer:
             for name, (start, end) in self.events.items()
         }
         values.setdefault("compression", 0.0)
-        if self.certvid_phase_events:
-            for name, (start, end) in self.certvid_phase_events.items():
-                values[f"{CERTVID_PHASE_PREFIX}{name}"] = float(
+        if self.dove_phase_events:
+            for name, (start, end) in self.dove_phase_events.items():
+                values[f"{DOVE_PHASE_PREFIX}{name}"] = float(
                     start.elapsed_time(end)
                 )
         return values
@@ -493,12 +441,12 @@ class StageTimer:
         self.hooks.clear()
         if self.original_compression is not None:
             module, original = self.original_compression
-            module.flashvid_compression = original
+            module.dove_compression = original
             self.original_compression = None
 
 
 def llm_tflops(sequence_tokens: int, layers: int) -> float:
-    # FlashVID's published LLaVA-OneVision formula (visual-token prefill only).
+    # DOVE's published LLaVA-OneVision formula (visual-token prefill only).
     hidden = 3584
     heads = 28
     kv_groups = 4
@@ -529,23 +477,9 @@ def token_audit(
     target_float = raw_tokens * retention_ratio
     target_floor = int(math.floor(target_float + 1e-9))
 
-    if spec.budget_contract == "uncompressed":
+    if method == "vanilla":
         audited_tokens = raw_tokens
         budget_ok = outer_tokens == raw_tokens and inner_tokens == raw_tokens
-    elif spec.budget_contract == "outer":
-        audited_tokens = outer_tokens
-        # VisionZip's global allocator is exact. FastVID intentionally keeps
-        # its released grouped flooring/DTM behavior and may under-fill.
-        budget_ok = (
-            outer_tokens == target_floor
-            if method == "visionzip"
-            else outer_tokens <= target_floor
-        )
-    elif spec.budget_contract == "post_prune":
-        audited_tokens = inner_tokens
-        # FastV is a direct global Top-K at the pruning layer, so unlike
-        # grouping-based adapters it must realize the requested floor exactly.
-        budget_ok = inner_tokens == target_floor
     else:
         audited_tokens = layer_average
         budget_ok = layer_average <= target_float + 1e-6
@@ -598,7 +532,7 @@ def timed_generate(
             # LLaVA-OneVision appends one global newline to the visual span.
             raw_tokens = outer_tokens = inner_tokens = 32 * 196 + 1
         else:
-            config = model.flashvid_config
+            config = model.dove_config
             raw_patch_tokens = int(
                 timer.raw_visual_tokens
                 or getattr(config, "last_adapter_raw_tokens", 0)
@@ -627,7 +561,7 @@ def timed_generate(
         phase_metrics = {
             f"{name}_ms": value
             for name, value in times.items()
-            if name.startswith(CERTVID_PHASE_PREFIX)
+            if name.startswith(DOVE_PHASE_PREFIX)
         }
         return (
             {
@@ -768,7 +702,7 @@ def run_method(args: argparse.Namespace) -> None:
                 phase_record = {
                     key: float(value)
                     for key, value in metrics.items()
-                    if key.startswith(CERTVID_PHASE_PREFIX)
+                    if key.startswith(DOVE_PHASE_PREFIX)
                 }
                 if phase_record:
                     phase_records.append(phase_record)
@@ -789,12 +723,12 @@ def run_method(args: argparse.Namespace) -> None:
     if phase_records:
         phase_keys = tuple(sorted(phase_records[0]))
         if any(tuple(sorted(record)) != phase_keys for record in phase_records):
-            raise RuntimeError("CertVID phase profiler returned inconsistent fields")
+            raise RuntimeError("DOVE phase profiler returned inconsistent fields")
         summary = {
             "method": method,
             "num_records": len(phase_records),
             "phases": {
-                key.removeprefix(CERTVID_PHASE_PREFIX).removesuffix("_ms"): _stats(
+                key.removeprefix(DOVE_PHASE_PREFIX).removesuffix("_ms"): _stats(
                     record[key] for record in phase_records
                 )
                 for key in phase_keys
@@ -813,7 +747,7 @@ def run_method(args: argparse.Namespace) -> None:
         }
         profile_path = output.with_suffix(".profile.json")
         _write_json(profile_path, summary)
-        print("[profile] CertVID phase means (ms):")
+        print("[profile] DOVE phase means (ms):")
         for name, stats in summary["phases"].items():
             share = 100.0 * summary["phase_share_of_compression"][name]
             print(f"  {name}: {stats['mean']:.3f} ({share:.1f}%)")
@@ -850,8 +784,6 @@ def summarize(args: argparse.Namespace) -> None:
     input_dir = Path(args.input_dir)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    scores = json.loads(Path(args.score_file).read_text(encoding="utf-8"))
-
     manifest = _read_jsonl(Path(args.manifest))
     manifest_ids = [str(row.get("efficiency_question_id") or _question_id(row)) for row in manifest]
     expected_ids = set(manifest_ids)
@@ -975,8 +907,6 @@ def summarize(args: argparse.Namespace) -> None:
             "prefilling_speedup": vanilla_prefill / prefill,
             "ttft_ms": ttft,
             "ttft_speedup": vanilla_ttft / ttft,
-            "avg_score": float(scores[method]["avg_score"]),
-            "rel_acc": float(scores[method]["rel_acc"]),
         }
         table_rows.append(row)
         summaries[method]["speedup"] = {
@@ -992,7 +922,7 @@ def summarize(args: argparse.Namespace) -> None:
     summary_payload = {
         "protocol": {
             "model": "LLaVA-OneVision-7B",
-            "gpu": "NVIDIA GeForce RTX 5090 32GB",
+            "gpu": sorted(name for name in observed_gpu_names if name),
             "retention_ratios": {
                 method: summaries[method]["retention_ratio"] for method in methods
             },
@@ -1000,13 +930,8 @@ def summarize(args: argparse.Namespace) -> None:
             "num_samples": len(manifest),
             "num_warmup": args.num_warmup,
             "num_repeats": args.num_repeats,
-            "fastv_budget_note": (
-                "FastV applies 1% after layer 2; its first two dense layers are "
-                "included in TFLOPs and layer-average diagnostics."
-            ),
             "timing_excludes": ["model loading", "video decoding", "input preprocessing"],
             "ttft_definition": "vision encoding + compression + first LLM prefill forward",
-            "scores_source": str(Path(args.score_file).resolve()),
             "observed_gpu_names": sorted(name for name in observed_gpu_names if name),
         },
         "methods": summaries,
@@ -1031,8 +956,6 @@ def summarize(args: argparse.Namespace) -> None:
         "LLM Forward",
         "Prefilling Total",
         "TTFT",
-        "Avg. Score",
-        "Rel. Acc.",
     )
     md_lines = [
         "| " + " | ".join(headers) + " |",
@@ -1052,8 +975,6 @@ def summarize(args: argparse.Namespace) -> None:
                     f"{row['llm_forward_ms']:.1f}",
                     _format_ms(row["prefilling_total_ms"], row["prefilling_speedup"]),
                     _format_ms(row["ttft_ms"], row["ttft_speedup"]),
-                    f"{row['avg_score']:.1f}",
-                    f"{row['rel_acc']:.1f}",
                 ]
             )
             + " |"
@@ -1062,15 +983,16 @@ def summarize(args: argparse.Namespace) -> None:
         "\n".join(md_lines) + "\n", encoding="utf-8"
     )
 
+    gpu_caption = ", ".join(sorted(name for name in observed_gpu_names if name))
     tex_lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        rf"\caption{{Efficiency on LLaVA-OneVision. Times are averaged over {len(manifest)} VideoMME videos on an NVIDIA GeForce RTX 5090 32GB GPU.}}",
+        rf"\caption{{Efficiency on LLaVA-OneVision. Times are averaged over {len(manifest)} VideoMME videos on {gpu_caption or 'the reported GPU'}.}}",
         r"\label{tab:efficiency}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lccccccccc}",
+        r"\begin{tabular}{lccccccc}",
         r"\toprule",
-        r"Method & $R$ & TFLOPs & Vision Enc. & Compression & LLM Forward & Prefill Total & TTFT & Avg. Score & Rel. Acc. (\%) \\",
+        r"Method & $R$ & TFLOPs & Vision Enc. & Compression & LLM Forward & Prefill Total & TTFT \\",
         r"\midrule",
     ]
     for index, row in enumerate(table_rows):
@@ -1086,8 +1008,6 @@ def summarize(args: argparse.Namespace) -> None:
                     f"{row['llm_forward_ms']:.1f}",
                     _format_ms(row["prefilling_total_ms"], row["prefilling_speedup"]).replace("x", r"$\times$"),
                     _format_ms(row["ttft_ms"], row["ttft_speedup"]).replace("x", r"$\times$"),
-                    f"{row['avg_score']:.1f}",
-                    f"{row['rel_acc']:.1f}",
                 ]
             )
             + r" \\"
@@ -1133,14 +1053,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--num-warmup", type=int, default=1)
     run.add_argument("--num-repeats", type=int, default=3)
     run.add_argument("--max-new-tokens", type=int, default=16)
-    run.add_argument("--require-gpu-name", default="RTX 5090")
+    run.add_argument("--require-gpu-name", default="")
     run.set_defaults(func=run_method)
 
     report = subparsers.add_parser("summarize", help="validate and render tables")
     report.add_argument("--input-dir", required=True)
     report.add_argument("--output-dir", required=True)
     report.add_argument("--manifest", required=True)
-    report.add_argument("--score-file", default=str(DEFAULT_SCORE_FILE))
     report.add_argument("--num-warmup", type=int, default=1)
     report.add_argument("--num-repeats", type=int, default=3)
     report.add_argument(

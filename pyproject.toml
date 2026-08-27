@@ -1,10 +1,10 @@
 [project]
-name = "flashvid"
+name = "dove"
 version = "0.1.0"
+description = "DOVE: D-Optimal Visual Evidence Coresets for Extreme Video Token Compression"
 readme = "README.md"
 license = { text = "MIT" }
-description = "FlashVID: Efficient Video Large Language Models via Training-free Tree-based Spatiotemporal Token Merging"
-authors = [{ name = "Ziyang Fan", email = "bugkiller.fzy@gmail.com" }]
+authors = [{ name = "Gerard-Devlin" }]
 requires-python = ">=3.10"
 dependencies = [
     "decord>=0.6.0",
@@ -15,6 +15,18 @@ dependencies = [
     "transformers==4.57.3",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Gerard-Devlin/DOVE"
+Repository = "https://github.com/Gerard-Devlin/DOVE"
+Issues = "https://github.com/Gerard-Devlin/DOVE/issues"
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["dove*", "llava*"]
+
 [tool.uv.sources]
 torch = { index = "pytorch-cu121" }
 lmms-eval = { path = "./lmms-eval", editable = true }
@@ -24,17 +36,5 @@ name = "pytorch-cu121"
 url = "https://download.pytorch.org/whl/cu121"
 explicit = true
 
-[build-system]
-requires = ["setuptools>=61.0", "wheel"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools.packages.find]
-include = ["flashvid*", "llava*"]
-
 [tool.uv.extra-build-dependencies]
 flash-attn = ["torch"]
-
-[project.urls]
-"Homepage" = "https://flashvid.github.io"
-"Repository" = "https://github.com/Fanziyang-v/FlashVID"
-"Bug Tracker" = "https://github.com/Fanziyang-v/FlashVID/issues"

@@ -16,7 +16,7 @@ MAX_PIXELS=200704 # 256*28*28
 ATTN_IMPLEMENTATION=flash_attention_2
 BASE_MODEL_ARGS="pretrained=$PRETRAINED,max_num_frames=$MAX_NUM_FRAMES,max_pixels=$MAX_PIXELS,min_pixels=$MIN_PIXELS,attn_implementation=$ATTN_IMPLEMENTATION"
 
-MODEL_ARGS="enable_flashvid=False,$BASE_MODEL_ARGS"
+MODEL_ARGS="enable_dove=False,$BASE_MODEL_ARGS"
 for task in "${TASKS[@]}"; do
     echo "Evaluating task: $task"
     accelerate launch \
@@ -29,5 +29,5 @@ for task in "${TASKS[@]}"; do
     --batch_size 1 \
     --log_samples \
     --log_samples_suffix "qwen3_vl" \
-    --output_path ./logs/flashvid
+    --output_path ./logs/dove
 done

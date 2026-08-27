@@ -39,7 +39,7 @@ class InferenceArguments:
     video_path: str = field(default="path/to/video.mp4")
     model_path: str = field(default="lmms-lab/LLaVA-Video-7B-Qwen2")
     num_frames: int = field(default=64)
-    enable_flashvid: bool = field(default=False)
+    enable_dove: bool = field(default=False)
 
 
 # Function to extract frames from video
@@ -92,22 +92,16 @@ def main(args: InferenceArguments):
     # Load pretrained model.
     tokenizer, model, image_processor, max_length = get_model(args.model_path)
 
-    if args.enable_flashvid:
-        # ! Apply FlashVID here.
-        from flashvid import flashvid
+    if args.enable_dove:
+        # ! Apply DOVE here.
+        from dove import dove
 
-        model = flashvid(
+        model = dove(
             model,
-            retention_ratio=0.10,
-            do_segment=True,
-            segment_threshold=0.9,
-            min_segment_num=8,
-            complementary_segment=True,
-            alpha=0.70,
-            token_selection_method="attn_div_v2",  # Use ADTSv2
-            temporal_threshold=0.8,
+            retention_ratio=0.01,
+            expansion=1.30,
             pruning_layer=20,
-            llm_retention_ratio=0.3,
+            llm_retention_ratio=0.1923076923,
         )
 
     # load video and process frames

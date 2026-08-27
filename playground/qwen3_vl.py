@@ -13,7 +13,7 @@ class InferenceArguments:
     video_path: str = field(default="path/to/video.mp4")
     model_path: str = field(default="Qwen/Qwen3-VL-4B-Instruct")
     num_frames: int = field(default=32)
-    enable_flashvid: bool = field(default=False)
+    enable_dove: bool = field(default=False)
     max_new_tokens: int = field(default=2048)
 
 
@@ -97,22 +97,16 @@ def parse_args():
 def main(args: InferenceArguments):
     model, processor = load_model(args.model_path)
 
-    if args.enable_flashvid:
-        # ! Apply FlashVID
-        from flashvid import flashvid
+    if args.enable_dove:
+        # ! Apply DOVE
+        from dove import dove
 
-        model = flashvid(
+        model = dove(
             model,
-            retention_ratio=0.10,
-            do_segment=True,
-            segment_threshold=0.9,
-            min_segment_num=4,
-            complementary_segment=True,
-            alpha=0.70,
-            token_selection_method="attn_div",  # Use ADTSv1
-            temporal_threshold=0.8,
-            pruning_layer=24,
-            llm_retention_ratio=0.4,
+            retention_ratio=0.01,
+            expansion=1.25,
+            pruning_layer=28,
+            llm_retention_ratio=0.1,
         )
 
     model.eval()  # Set the model to evaluation mode

@@ -16,7 +16,7 @@ EgoSchema is intended for a 0-shot evaluation benchmark, hence the entire correc
 
 `lmms-eval` automatically generates both JSON and CSV submissions whose names include the model,
 compression method, retention ratio, and hybrid pruning schedule. For example:
-`inference_results_egoschema_qwen3_vl_certvid_v3_r1pct_e1p25_k28_inner0p1_MC_{now_date_time}.csv`.
+`inference_results_egoschema_qwen3_vl_dove_r1pct_e1p25_k28_inner0p1_MC_{now_date_time}.csv`.
 The CSV contains the columns `q_uid,answer`, where `answer` is an integer from 0 to 4.
 To evaluate through the validation server, submit the generated JSON using CURL:
 
