@@ -1170,7 +1170,7 @@ def _dove_compression(
         getattr(dove_config, "compression_variant", "")
     ).strip().lower()
     selection_objective = "d_optimal"
-    use_trajectory = False
+    use_trajectory = True
     use_query = True
     use_candidate_pool = True
 

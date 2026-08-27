@@ -55,7 +55,7 @@ DOVE converts dense video features into a compact evidence coreset in four stage
 3. **D-optimal selection** maximizes the joint information volume of the retained evidence, followed by Fedorov-style exchange refinement.
 4. **Residual fusion** assigns discarded evidence to selected anchors while keeping the final visual-token budget fixed.
 
-The public release uses the paper configuration: trajectory/event features are disabled and the production selector is fixed to D-optimal selection.
+The public release uses the paper configuration with D-optimal selection.
 
 ## 📦 Installation
 

@@ -1,7 +1,7 @@
 """Public entry point for the released DOVE compression path.
 
-The implementation fixes trajectory/event dynamics off
-while preserving D-optimal selection, refinement, fusion, and diagnostics.
+The implementation uses D-optimal selection with trajectory/event dynamics,
+refinement, fusion, and diagnostics.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def dove_compression(
     overrides = {
         # The private core uses this marker for strict token-budget rounding.
         "compression_variant": "_dove_core",
-        "dove_use_trajectory": False,
+        "dove_use_trajectory": True,
     }
     previous = {
         name: getattr(dove_config, name, _MISSING)

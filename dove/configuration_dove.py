@@ -51,7 +51,7 @@ class DoveConfig:
     # Fixed production choices. They are not exposed as public switches.
     dove_selection_objective: str = field(default="d_optimal", init=False)
     dove_use_spatiotemporal_design: bool = field(default=True, init=False)
-    dove_use_trajectory: bool = field(default=False, init=False)
+    dove_use_trajectory: bool = field(default=True, init=False)
     dove_use_query: bool = field(default=True, init=False)
     dove_use_candidate_pool: bool = field(default=True, init=False)
 
