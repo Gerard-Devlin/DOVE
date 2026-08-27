@@ -38,6 +38,7 @@ class InferenceArguments:
     video_path: str = field(default="path/to/video.mp4")
     model_path: str = field(default="lmms-lab/LLaVA-Video-7B-Qwen2")
     num_frames: int = field(default=64)
+    retention_ratio: float = field(default=0.01)
     enable_dove: bool = field(default=False)
 
 
@@ -97,7 +98,7 @@ def main(args: InferenceArguments):
 
         model = dove(
             model,
-            retention_ratio=0.01,
+            retention_ratio=args.retention_ratio,
             expansion=1.30,
             pruning_layer=20,
             llm_retention_ratio=0.1923076923,
