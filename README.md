@@ -122,9 +122,10 @@ time, and DOVE's frame-level evidence allocation.
 ```bash
 pip install -e ".[demo]"
 
+NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost \
 python playground/gradio_demo.py \
     --model-path "$MODEL" \
-    --server-name 0.0.0.0 \
+    --server-name 127.0.0.1 \
     --server-port 7860
 ```
 
