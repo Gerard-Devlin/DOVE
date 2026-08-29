@@ -20,10 +20,11 @@
 4. [Method](#-method)
 5. [Installation](#-installation)
 6. [Quickstart](#-quickstart)
-7. [Evaluation](#-evaluation)
-8. [Efficiency](#-efficiency)
-9. [Repository Layout](#-repository-layout)
-10. [Acknowledgement](#-acknowledgement)
+7. [Interactive Demo](#interactive-demo)
+8. [Evaluation](#-evaluation)
+9. [Efficiency](#-efficiency)
+10. [Repository Layout](#-repository-layout)
+11. [Acknowledgement](#-acknowledgement)
 
 ## 🔥 News
 
@@ -111,6 +112,28 @@ python playground/llava_ov_infer.py \
     --enable_dove true
 ```
 
+<a id="interactive-demo"></a>
+## 🕊️ Interactive Demo
+
+The Gradio demo runs Full Tokens and DOVE over the same sampled frames, then
+shows both answers, the measured visual-token reduction, wall-clock generation
+time, and DOVE's frame-level evidence allocation.
+
+```bash
+pip install -e ".[demo]"
+
+python playground/gradio_demo.py \
+    --model-path "$MODEL" \
+    --server-name 0.0.0.0 \
+    --server-port 7860
+```
+
+Open `http://localhost:7860` locally, or forward port `7860` when the demo runs
+on a remote server. Add `--share` only when you intentionally want Gradio to
+create a temporary public link. The model is loaded lazily on the first run.
+The displayed wall time is an interactive observation; use the dedicated
+efficiency script below for paper-grade timing.
+
 ## 📊 Evaluation
 
 All benchmark experiments use the bundled [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval) integration. Set `PRETRAINED` to a local checkpoint when running offline. The default task list contains VideoMME, EgoSchema, LongVideoBench, and MVBench.
@@ -158,7 +181,7 @@ llava/               LLaVA model integration
 lmms-eval/           Evaluation integration
 scripts/             Evaluation and reproduction entry points
 scripts/efficiency/  Vanilla-versus-DOVE timing
-playground/          Minimal inference demos and dataset utilities
+playground/          Minimal inference and interactive Gradio demos
 tools/flops/         Theoretical FLOP calculators
 ```
 

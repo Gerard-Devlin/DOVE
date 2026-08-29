@@ -15,6 +15,9 @@ dependencies = [
     "transformers==4.57.3",
 ]
 
+[project.optional-dependencies]
+demo = ["gradio>=5.0,<6.0"]
+
 [project.urls]
 Homepage = "https://github.com/Gerard-Devlin/DOVE"
 Repository = "https://github.com/Gerard-Devlin/DOVE"
