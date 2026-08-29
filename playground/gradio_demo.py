@@ -133,34 +133,65 @@ class DemoRuntime:
         inner_retention: float,
         max_new_tokens: int,
     ) -> tuple[str, float, dict[str, Any]]:
+        from playground.bench_efficiency import StageTimer
+
         input_ids, images, image_sizes = prepared
         config = self.model.dove_config
         config.retention_ratio = float(retention_ratio)
         config.expansion = float(expansion)
         config.llm_retention_ratio = float(inner_retention)
-        config.last_dove_diagnostics = {}
 
         model_device = next(self.model.parameters()).device
-        torch.cuda.synchronize(model_device)
-        started = time.perf_counter()
-        with torch.inference_mode():
-            output_ids = self.model.generate(
-                input_ids,
-                images=images,
+
+        def generate(token_limit: int) -> torch.Tensor:
+            return self.model.generate(
+                input_ids.clone(),
+                images=[tensor.clone() for tensor in images],
                 image_sizes=image_sizes,
                 modalities=["video"],
                 do_sample=False,
                 use_cache=True,
-                max_new_tokens=int(max_new_tokens),
+                max_new_tokens=int(token_limit),
             )
+
+        # Warm each configuration before collecting CUDA-event timings.
+        with torch.inference_mode():
+            generate(1)
         torch.cuda.synchronize(model_device)
-        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        config.last_dove_diagnostics = {}
+
+        timer = StageTimer(
+            self.model,
+            accelerated=float(retention_ratio) < 1.0,
+        )
+        timer.install()
+        started = time.perf_counter()
+        try:
+            with torch.inference_mode():
+                output_ids = generate(int(max_new_tokens))
+            stage_times = timer.read()
+            elapsed_ms = (time.perf_counter() - started) * 1000.0
+        finally:
+            timer.close()
+
         answer = self.tokenizer.batch_decode(
             output_ids,
             skip_special_tokens=True,
         )[0].strip()
         diagnostics = dict(getattr(config, "last_dove_diagnostics", {}))
-        diagnostics["wall_time_ms"] = elapsed_ms
+        vision_ms = float(stage_times["vision_encoding"])
+        compression_ms = float(stage_times.get("compression", 0.0))
+        llm_ms = float(stage_times["llm_forward"])
+        diagnostics.update(
+            {
+                "generation_wall_time_ms": elapsed_ms,
+                "vision_encoding_ms": vision_ms,
+                "compression_ms": compression_ms,
+                "llm_forward_ms": llm_ms,
+                "prefilling_total_ms": compression_ms + llm_ms,
+                "ttft_ms": vision_ms + compression_ms + llm_ms,
+            }
+        )
         diagnostics["inner_tokens"] = getattr(config, "llm_token_length", None)
         diagnostics["plan"] = getattr(config, "_dove_plan", None)
         return answer, elapsed_ms, diagnostics
@@ -212,7 +243,8 @@ class DemoRuntime:
                 evidence = _evidence_table(dove_stats, int(num_frames))
                 status = (
                     f"Completed on {Path(path).name} · {int(num_frames)} frames · "
-                    f"nominal retention {retention_percent:g}%"
+                    f"nominal retention {retention_percent:g}% · "
+                    "CUDA-event timings exclude model loading and text decoding"
                 )
                 progress(1.0, desc="Complete")
                 return full_answer, dove_answer, metrics, evidence, status
@@ -236,16 +268,23 @@ def _metrics_table(
     raw_tokens = _int_stat(compressed, "raw_tokens") or _int_stat(full, "raw_tokens")
     dove_tokens = _int_stat(compressed, "output_tokens")
     inner_tokens = _int_stat(compressed, "inner_tokens", dove_tokens)
-    full_time = float(full.get("wall_time_ms", 0.0))
-    dove_time = float(compressed.get("wall_time_ms", 0.0))
     reduction = raw_tokens / max(1, dove_tokens)
-    speedup = full_time / max(1e-6, dove_time)
+    full_prefill = float(full.get("prefilling_total_ms", 0.0))
+    dove_prefill = float(compressed.get("prefilling_total_ms", 0.0))
+    full_ttft = float(full.get("ttft_ms", 0.0))
+    dove_ttft = float(compressed.get("ttft_ms", 0.0))
+    prefill_speedup = full_prefill / max(1e-6, dove_prefill)
+    ttft_speedup = full_ttft / max(1e-6, dove_ttft)
     return [
         ["Visual tokens", f"{raw_tokens:,}", f"{dove_tokens:,}"],
         ["Inner-LLM tokens", f"{raw_tokens:,}", f"{inner_tokens:,}"],
         ["Token reduction", "1.0x", f"{reduction:.1f}x"],
-        ["Wall time (ms)", f"{full_time:.0f}", f"{dove_time:.0f}"],
-        ["Observed speedup", "1.00x", f"{speedup:.2f}x"],
+        ["Compression (ms)", "0.0", f"{float(compressed.get('compression_ms', 0.0)):.1f}"],
+        ["LLM prefill (ms)", f"{float(full.get('llm_forward_ms', 0.0)):.1f}", f"{float(compressed.get('llm_forward_ms', 0.0)):.1f}"],
+        ["Prefilling total (ms)", f"{full_prefill:.1f}", f"{dove_prefill:.1f}"],
+        ["Prefill speedup", "1.00x", f"{prefill_speedup:.2f}x"],
+        ["TTFT (ms)", f"{full_ttft:.1f}", f"{dove_ttft:.1f}"],
+        ["TTFT speedup", "1.00x", f"{ttft_speedup:.2f}x"],
     ]
 
 
@@ -301,7 +340,7 @@ def build_demo(runtime: DemoRuntime) -> gr.Blocks:
                 max_new_tokens = gr.Slider(
                     minimum=16,
                     maximum=512,
-                    value=128,
+                    value=64,
                     step=16,
                     label="Maximum answer tokens",
                 )
