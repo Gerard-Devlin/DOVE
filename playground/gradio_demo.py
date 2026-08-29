@@ -204,7 +204,7 @@ class DemoRuntime:
         num_frames: int,
         max_new_tokens: int,
         progress: gr.Progress = gr.Progress(),
-    ) -> tuple[str, str, list[list[str]], list[list[int]], str]:
+    ) -> tuple[str, str, list[list[str]], list[list[int]]]:
         if not question or not question.strip():
             raise gr.Error("Enter a question about the video.")
         path = self._video_path(video)
@@ -241,13 +241,8 @@ class DemoRuntime:
 
                 metrics = _metrics_table(full_stats, dove_stats)
                 evidence = _evidence_table(dove_stats, int(num_frames))
-                status = (
-                    f"Completed on {Path(path).name} · {int(num_frames)} frames · "
-                    f"nominal retention {retention_percent:g}% · "
-                    "CUDA-event timings exclude model loading and text decoding"
-                )
                 progress(1.0, desc="Complete")
-                return full_answer, dove_answer, metrics, evidence, status
+                return full_answer, dove_answer, metrics, evidence
             except gr.Error:
                 raise
             except Exception as error:
@@ -345,7 +340,6 @@ def build_demo(runtime: DemoRuntime) -> gr.Blocks:
                     label="Maximum answer tokens",
                 )
                 run = gr.Button("Run comparison", variant="primary")
-                status = gr.Markdown("Model loads on the first run.")
 
         gr.Markdown("## Answers")
         with gr.Row(equal_height=True):
@@ -370,7 +364,7 @@ def build_demo(runtime: DemoRuntime) -> gr.Blocks:
         run.click(
             fn=runtime.compare,
             inputs=[video, question, retention, frames, max_new_tokens],
-            outputs=[full_answer, dove_answer, metrics, evidence, status],
+            outputs=[full_answer, dove_answer, metrics, evidence],
         )
 
     return demo
