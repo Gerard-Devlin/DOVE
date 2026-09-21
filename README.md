@@ -49,6 +49,10 @@
 
 ## 🌈 Method
 
+<p align="center">
+  <img src="./assets/DOVE_Framework_Method.svg" alt="DOVE Framework Method">
+</p>
+
 DOVE converts dense video features into a compact evidence coreset in four stages:
 
 1. **Evidence characterization** combines attention, local detail, structural information, and query relevance.
