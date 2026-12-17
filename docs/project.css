@@ -84,18 +84,6 @@ a { color: inherit; text-underline-offset: .22em; }
   pointer-events: none;
 }
 .cover-heading { position: relative; margin-inline: auto; text-align: center; max-width: min(100% - 2rem, 1100px); }
-.venue {
-  display: inline-block;
-  margin-bottom: .95rem;
-  padding: .24rem .82rem;
-  border: 1px solid #dedede;
-  border-radius: 2rem;
-  background: rgb(255 255 255 / 86%);
-  color: #333;
-  font-size: .82rem;
-  font-weight: 620;
-  letter-spacing: .01em;
-}
 h1 {
   max-width: 23ch;
   margin: .85rem auto 0;
@@ -321,7 +309,11 @@ pre { color: var(--body); margin: 0; overflow-x: auto; padding: .85rem .9rem; fo
   line-height: 1.03;
   font-weight: 450;
   font-variation-settings: "opsz" 144;
-  letter-spacing: -.02em;
+  letter-spacing: -.012em;
+}
+.title-hyphen {
+  display: inline-block;
+  margin-inline: .05em;
 }
 @media (max-width: 34rem) {
   .cover-heading h1 {
