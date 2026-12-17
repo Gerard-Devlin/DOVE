@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="DOVE (ICLR 2027) is a training-free D-optimal visual evidence compression framework for extreme video-token compression in Video LLMs.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DOVE | D-Optimal Visual Evidence for Extreme Video Token Compression">
+  <meta property="og:description" content="Training-free extreme video-token compression via quality-weighted D-optimal evidence volume maximization and residual readout (ICLR 2027).">
+  <link rel="canonical" href="https://gerard-devlin.github.io/DOVE/">
+  <title>DOVE | D-Optimal Visual Evidence for Extreme Video Token Compression</title>
+  <link rel="preload" href="fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="project.css?v=dove2027b">
+  <script src="project.js?v=dove2027a" defer></script>
+  <script src="project-charts.js?v=dove2027a" defer></script>
+  <script src="project-hero-motion.js?v=dove2027a" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header" data-menu-ready>
+    <div class="header-inner">
+      <a class="wordmark" href="#top" aria-label="DOVE project home">DOVE</a>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="header-navigation" hidden>
+        <span aria-hidden="true"></span>
+      </button>
+      <nav class="header-links" id="header-navigation" aria-label="Project navigation">
+        <a href="#overview">Overview</a>
+        <a href="#motivation">Motivation</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#citation">Citation</a>
+      </nav>
+      <a class="header-paper" href="https://openreview.net/forum?id=JTISUDVXnr"><img class="button-icon paper-icon" src="project-openreview.svg" width="18" height="18" alt="">Read paper</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <article id="top" aria-labelledby="title">
+      <div class="cover">
+        <canvas class="hero-particles" aria-hidden="true"></canvas>
+        <header class="cover-heading">
+          <h1 id="title">D<span class="title-hyphen">-</span>Optimal Visual Evidence for Extreme Video Token Compression</h1>
+          <p class="authors">
+            <span>Zhijian Wu<sup>1</sup>,</span>
+            <span>Youwen Xu<sup>2,1</sup>,</span>
+            <span>Wenhui Liu<sup>3</sup>,</span>
+            <span>Yefeng Zheng<sup>1</sup></span>
+          </p>
+          <div class="resource-links" aria-label="Project resources">
+            <a class="primary" href="https://openreview.net/forum?id=JTISUDVXnr"><img class="button-icon paper-icon" src="project-openreview.svg" width="18" height="18" alt="">OpenReview</a>
+            <a href="https://github.com/Gerard-Devlin/DOVE"><img class="button-icon" src="project-github.png" width="18" height="18" alt="">GitHub</a>
+          </div>
+        </header>
+      </div>
+
+      <div class="page-width article-layout">
+        <aside class="section-index">
+          <nav aria-label="On this page">
+            <p class="index-title">On this page</p>
+            <a href="#overview">Overview</a>
+            <a href="#motivation">Motivation</a>
+            <a href="#method">Method</a>
+            <a href="#results">Results</a>
+            <a href="#citation">Citation</a>
+          </nav>
+        </aside>
+
+        <div class="article-content">
+          <section id="overview" aria-labelledby="overview-heading">
+            <h2 id="overview-heading">Overview</h2>
+            <p class="lead">DOVE replaces independent token scoring with D-optimal evidence volume maximization, preserving complementary video cues at 100×–200× compression with zero training.</p>
+            <p>Video large language models encode long videos as dense visual-token sequences, making multimodal prefilling expensive. DOVE embeds each visual token into a quality-weighted evidence geometry combining visual semantics with spatial, temporal, dynamic, and optional query-dependent cues, then selects a fixed-size anchor set by maximizing the log-determinant of a ridge-regularized information matrix before recovering compatible discarded details through a fixed-length residual readout.</p>
+            <p>Across VideoMME, EgoSchema, LongVideoBench, and MVBench on LLaVA-OneVision, LLaVA-Video, and Qwen3-VL, DOVE outperforms the strongest training-free baseline by 3.5 points on average at 1% layer-averaged retention and by 2.9 points at 0.5%, while cutting prefilling latency by 9.3× (496.3 ms to 53.3 ms) and TTFT by 2.4× on LLaVA-OneVision.</p>
+          </section>
+
+          <section id="motivation" aria-labelledby="motivation-heading">
+            <h2 id="motivation-heading">Why scalar token scores break under extreme budgets</h2>
+            <p>When only 1% or 0.5% of visual tokens can survive, decisive visual evidence is often sparse, transient, and spread across distinct moments and locations. Ranking tokens independently concentrates the budget on redundant high-scoring peaks. Replacing DOVE’s D-optimal objective with Mass Top-K using the exact same scalar evidence mass drops LLaVA-OneVision relative accuracy from 86.8% to 82.9%.</p>
+            <div class="chart-tabs" data-chart-group="motivation" aria-label="Evidence volume and objective analysis"></div>
+          </section>
+
+          <section id="method" aria-labelledby="method-heading">
+            <h2 id="method-heading">Quality-weighted D&#8209;optimal visual evidence</h2>
+            <p>DOVE maps each visual token to a design vector whose unit direction encodes shrinkage-whitened visual semantics together with temporal bins, spatial grid cells, dynamic/event cues, and confidence-gated query atoms, while its magnitude reflects scalar evidence mass. Given a budget-proportional stratified candidate pool, DOVE maximizes log det(λI + Σ z<sub>i</sub>z<sub>i</sub><sup>⊤</sup>) via exact Sherman–Morrison leverage updates—inheriting the (1 − 1/e) submodular greedy guarantee—followed by bounded positive-gain Fedorov exchanges.</p>
+            <p>After anchor selection, a confidence-gated residual readout sparsely assigns discarded tokens to their most compatible nearby anchors and interpolates their features while keeping protected high-confidence anchors unchanged. The selected set and output length remain fixed, and both the vision encoder and language model stay completely frozen.</p>
+            <figure class="paper-figure">
+              <a href="dove-architecture.svg"><img src="dove-architecture.svg" width="1800" height="1100" loading="lazy" decoding="async" alt="Overview of the DOVE framework showing quality-weighted evidence geometry, efficient evidence-volume optimization via greedy selection and Fedorov exchange, and fixed-length residual readout."></a>
+              <figcaption>Overview of DOVE. A stratified candidate pool is embedded into a quality-weighted evidence geometry, optimized via ridge-regularized D-optimal selection and Fedorov exchanges, and refined with a fixed-length protected residual readout.</figcaption>
+            </figure>
+          </section>
+
+          <section id="results" aria-labelledby="results-heading">
+            <h2 id="results-heading">Extreme compression across three Video LLMs</h2>
+            <p>Across three architectures and six backbone–budget settings, DOVE outperforms the strongest competing baseline by 3.2 points on average and ranks first on 46 of 48 reported metrics. At 1% retention, DOVE achieves the best result on 11 of 12 backbone–benchmark combinations, trailing FlashVID only on Qwen3-VL LongVideoBench by 0.2 points.</p>
+            <div class="chart-tabs" data-chart-group="results" aria-label="Video LLM benchmark results"></div>
+
+            <h3 class="result-table-title summary-table-title" id="efficiency-table-title">Quality–efficiency operating points on LLaVA-OneVision</h3>
+            <div class="table-scroll" tabindex="0" role="region" aria-labelledby="efficiency-table-title">
+              <table class="result-table summary-table" aria-labelledby="efficiency-table-title">
+                <colgroup><col><col><col><col></colgroup><colgroup span="4"></colgroup><colgroup class="result-timing" span="2"></colgroup>
+                <thead>
+                  <tr class="result-column-groups">
+                    <td aria-hidden="true" colspan="4"></td>
+                    <th scope="colgroup" colspan="4">Latency (ms)</th>
+                    <th scope="colgroup" colspan="2">Quality</th>
+                  </tr>
+                  <tr>
+                    <th scope="col">Method</th>
+                    <th scope="col">R</th>
+                    <th scope="col">TFLOPs</th>
+                    <th scope="col">Vision</th>
+                    <th scope="col">Comp.</th>
+                    <th scope="col">LLM</th>
+                    <th scope="col">Prefill</th>
+                    <th scope="col">TTFT</th>
+                    <th scope="col">Avg.</th>
+                    <th scope="col">Rel. Acc.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Vanilla</th>
+                    <td>100%</td>
+                    <td>48.8</td>
+                    <td>260.3</td>
+                    <td>—</td>
+                    <td>496.3</td>
+                    <td>496.3 (1.0×)</td>
+                    <td>756.6 (1.0×)</td>
+                    <td>58.4</td>
+                    <td>100.0%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">FastV</th>
+                    <td>2%</td>
+                    <td>3.9</td>
+                    <td>259.5</td>
+                    <td>0.3</td>
+                    <td>66.8</td>
+                    <td>67.0 (7.4×)</td>
+                    <td>326.5 (2.3×)</td>
+                    <td>48.3</td>
+                    <td>82.7%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">FlashVID</th>
+                    <td>2%</td>
+                    <td>0.8</td>
+                    <td>259.5</td>
+                    <td>40.7</td>
+                    <td>38.9</td>
+                    <td>79.6 (6.2×)</td>
+                    <td>339.2 (2.2×)</td>
+                    <td>49.9</td>
+                    <td>85.4%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">DOVE (Ours)</th>
+                    <td><span class="result-budget" data-budget="1%">1%</span></td>
+                    <td>0.4</td>
+                    <td>259.9</td>
+                    <td>22.4</td>
+                    <td>30.9</td>
+                    <td><strong>53.3 (9.3×)</strong></td>
+                    <td><strong>313.3 (2.4×)</strong></td>
+                    <td><strong>50.7</strong></td>
+                    <td><strong>86.8%</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">Measured on LLaVA-OneVision over VideoMME under a shared hardware and evaluation protocol. Total prefilling includes compression overhead and LLM forward pass.</p>
+          </section>
+
+          <section id="citation" aria-labelledby="citation-heading">
+            <h2 id="citation-heading">Citation</h2>
+            <div class="citation-box">
+              <div class="citation-toolbar">
+                <span>BibTeX</span>
+                <button id="copy-citation" class="copy-citation" type="button" aria-label="Copy citation" hidden></button>
+              </div>
+              <p id="copy-status" class="sr-only" role="status"></p>
+              <pre id="bibtex" tabindex="0"><code>@inproceedings{wu2027dove,
+  title     = {{DOVE}: D-Optimal Visual Evidence for Extreme Video Token Compression},
+  author    = {Wu, Zhijian and Xu, Youwen and Liu, Wenhui and Zheng, Yefeng},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027},
+  url       = {https://openreview.net/forum?id=JTISUDVXnr}
+}</code></pre>
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+  </main>
+  <dialog class="figure-dialog" aria-labelledby="figure-title" aria-describedby="figure-caption">
+    <div class="figure-dialog-inner">
+      <h2 id="figure-title" tabindex="-1" autofocus>Figure</h2>
+      <img alt="">
+      <p class="figure-dialog-caption" id="figure-caption"></p>
+    </div>
+  </dialog>
+  <footer class="page-width footer">
+    <div>
+      <p><sup>1</sup> Westlake University &nbsp; <sup>2</sup> East China University of Science and Technology &nbsp; <sup>3</sup> Fudan University</p>
+    </div>
+    <a href="https://github.com/Gerard-Devlin/DOVE/blob/main/LICENSE">Code license (MIT)</a>
+  </footer>
+</body>
+</html>
