@@ -5,11 +5,9 @@
 
 <div align="center">
 <!-- Author information intentionally left blank. -->
-<a href="https://github.com/Gerard-Devlin/DOVE"><img src="https://img.shields.io/badge/Project-DOVE-2F6B5F.svg" alt="Project"></a> &nbsp;
-<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a> &nbsp;
-<a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg" alt="Python"></a> &nbsp;
-<a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-2.5%2B-EE4C2C.svg" alt="PyTorch"></a> &nbsp;
-<a href="https://huggingface.co/"><img src="https://img.shields.io/badge/Transformers-4.57-FFD21E.svg" alt="Transformers"></a>
+<a href="https://openreview.net/forum?id=JTISUDVXnr"><img src="https://img.shields.io/badge/ICLR-2027-76C12B.svg?style=flat-square" alt="ICLR 2027"></a> &nbsp;
+<a href="https://openreview.net/forum?id=JTISUDVXnr"><img src="https://img.shields.io/badge/Paper-OpenReview-8C1B13.svg?style=flat-square" alt="Paper OpenReview"></a> &nbsp;
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="License"></a>
 </div>
 
 ## 🔖 Table of Contents
@@ -28,6 +26,7 @@
 
 ## 🔥 News
 
+- [2026.12.18] 🎉 Our paper **DOVE** has been accepted to **ICLR 2027**! See the paper on [OpenReview](https://openreview.net/forum?id=JTISUDVXnr).
 - [2026.08.28] 🚀 Initialize the public DOVE repository.
 - [2026.08.28] ✨ Release DOVE integrations for LLaVA-OneVision, LLaVA-Video, and Qwen3-VL.
 - [2026.08.28] 📊 Release LMMs-Eval reproduction scripts and the Vanilla-versus-DOVE efficiency benchmark.
