@@ -1,6 +1,5 @@
 <div align="center">
 <h1>🕊 DOVE: D-Optimal Visual Evidence for Extreme Video Token Compression</h1>
-<h3>ICLR 2027</h3>
 </div>
 
 <div align="center">
@@ -13,7 +12,7 @@
 <div align="center">
 <p>
 Zhijian Wu<sup>1</sup>, Youwen Xu<sup>2,1</sup>, Wenhui Liu<sup>3</sup>, Yefeng Zheng<sup>1</sup><br>
-<sup>1</sup> Westlake University &nbsp;·&nbsp; <sup>2</sup> East China University of Science and Technology &nbsp;·&nbsp; <sup>3</sup> Fudan University
+<sup>1</sup> Westlake University &nbsp;&nbsp; <sup>2</sup> East China University of Science and Technology &nbsp;&nbsp; <sup>3</sup> Fudan University
 </p>
 </div>
 
