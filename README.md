@@ -1,13 +1,20 @@
 <div align="center">
-<h1>🕊 DOVE: From Token Scores to Evidence Volume for Extreme Video Token Compression</h1>
-<h3>D-Optimal Visual Evidence Coresets</h3>
+<h1>🕊 DOVE: D-Optimal Visual Evidence for Extreme Video Token Compression</h1>
+<h3>ICLR 2027</h3>
 </div>
 
 <div align="center">
-<!-- Author information intentionally left blank. -->
+<a href="https://gerard-devlin.github.io/DOVE/"><img src="https://img.shields.io/badge/Project-Page-2E7D48.svg?style=flat-square" alt="Project Page"></a> &nbsp;
 <a href="https://openreview.net/forum?id=JTISUDVXnr"><img src="https://img.shields.io/badge/ICLR-2027-76C12B.svg?style=flat-square" alt="ICLR 2027"></a> &nbsp;
 <a href="https://openreview.net/forum?id=JTISUDVXnr"><img src="https://img.shields.io/badge/Paper-OpenReview-8C1B13.svg?style=flat-square" alt="Paper OpenReview"></a> &nbsp;
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="License"></a>
+</div>
+
+<div align="center">
+<p>
+Zhijian Wu<sup>1</sup>, Youwen Xu<sup>2,1</sup>, Wenhui Liu<sup>3</sup>, Yefeng Zheng<sup>1</sup><br>
+<sup>1</sup> Westlake University &nbsp;·&nbsp; <sup>2</sup> East China University of Science and Technology &nbsp;·&nbsp; <sup>3</sup> Fudan University
+</p>
 </div>
 
 ## 🔖 Table of Contents
@@ -37,7 +44,7 @@
 - [x] Support LLaVA-OneVision, LLaVA-Video, and Qwen3-VL.
 - [x] Support evaluation with [LMMs-Eval](https://github.com/EvolvingLMMs-Lab/lmms-eval).
 - [x] Release reproducible efficiency measurement for prefilling and TTFT.
-- [ ] Release the paper and project page.
+- [x] Release the paper and project page.
 
 ## ✨ Highlights
 
